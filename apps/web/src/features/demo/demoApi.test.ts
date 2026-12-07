@@ -23,8 +23,14 @@ import { loadRecentPractice } from "../practice/practiceHistory";
 import { resetDemo } from "./demoApi";
 import { demoTutorConversation } from "./demoConversations";
 
-beforeEach(() => resetDemo());
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.setSystemTime(new Date(2026, 0, 15, 12));
+  resetDemo();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 const api = demoApiUrl;
 const token = "demo";
 
