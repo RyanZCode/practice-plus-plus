@@ -87,6 +87,110 @@ export const coachRequestSchema = z
   .refine((request) => request.messages.at(-1)?.role === "user");
 export type CoachRequest = z.infer<typeof coachRequestSchema>;
 
+const refreshAiFields = {
+  selection: providerSelectionSchema,
+  apiKey: coachRequestSchema.shape.apiKey,
+};
+
+const refreshPatternIdsSchema = z.array(z.uuid()).min(1).max(16);
+export const refreshStartSchema = z.discriminatedUnion("mode", [
+  z.strictObject({ ...refreshAiFields, mode: z.literal("FULL") }),
+  z.strictObject({ ...refreshAiFields, mode: z.literal("QUICK_AI") }),
+  z.strictObject({
+    ...refreshAiFields,
+    mode: z.literal("QUICK_CUSTOM"),
+    patternIds: refreshPatternIdsSchema.refine((ids) => new Set(ids).size === ids.length),
+  }),
+]);
+export type RefreshStart = z.infer<typeof refreshStartSchema>;
+
+export const refreshPatternSchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string(),
+});
+export const refreshPatternsSchema = z.array(refreshPatternSchema);
+
+export const refreshResultSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("SKIPPED") }),
+  z.strictObject({
+    status: z.enum(["INDEPENDENT", "NUDGED", "REVISIT"]),
+    feedback: z.string().trim().min(1).max(800),
+  }),
+]);
+export type RefreshResult = z.infer<typeof refreshResultSchema>;
+
+export const refreshCoachReplySchema = z.union([
+  z.strictObject({ status: z.literal("UNVERIFIED") }),
+  z.strictObject({
+    status: z.literal("FOLLOW_UP"),
+    kind: z.enum(["CLARIFICATION", "NUDGE"]),
+    question: z.string().trim().min(1).max(350),
+  }),
+  z.strictObject({
+    status: z.enum(["INDEPENDENT", "REVISIT"]),
+    feedback: z.string().trim().min(1).max(800),
+  }),
+]);
+
+const refreshProblemSchema = z.strictObject({
+  id: z.uuid(),
+  leetcodeId: z.number().int().positive(),
+  title: z.string(),
+  url: z.url(),
+});
+
+export const refreshSessionSchema = z.strictObject({
+  id: z.uuid(),
+  mode: z.enum(["FULL", "QUICK_AI", "QUICK_CUSTOM"]),
+  canceled: z.boolean(),
+  total: z.number().int().min(1).max(16),
+  completed: z.array(
+    z.strictObject({
+      pattern: refreshPatternSchema,
+      result: refreshResultSchema,
+    }),
+  ),
+  current: z
+    .strictObject({
+      problem: refreshProblemSchema,
+      revision: z.number().int().nonnegative(),
+      followUp: z
+        .strictObject({
+          kind: z.enum(["CLARIFICATION", "NUDGE"]),
+          question: z.string(),
+        })
+        .nullable(),
+    })
+    .nullable(),
+});
+export type RefreshSession = z.infer<typeof refreshSessionSchema>;
+export const refreshHomeSchema = z.strictObject({
+  patterns: refreshPatternsSchema,
+  session: refreshSessionSchema.nullable(),
+});
+
+export const refreshActionSchema = z.discriminatedUnion("action", [
+  z.strictObject({
+    ...refreshAiFields,
+    problemId: z.uuid(),
+    revision: z.number().int().nonnegative(),
+    action: z.literal("ANSWER"),
+    answer: z.string().trim().min(1).max(2000),
+  }),
+  z.strictObject({
+    ...refreshAiFields,
+    problemId: z.uuid(),
+    revision: z.number().int().nonnegative(),
+    action: z.enum(["NUDGE", "REVEAL"]),
+  }),
+  z.strictObject({
+    problemId: z.uuid(),
+    revision: z.number().int().nonnegative(),
+    action: z.literal("SKIP"),
+  }),
+]);
+export type RefreshAction = z.infer<typeof refreshActionSchema>;
+
 export const tutorHintNames = ["Small nudge", "Key idea", "Approach outline"] as const;
 
 export const tutorHelpSchema = z.discriminatedUnion("type", [

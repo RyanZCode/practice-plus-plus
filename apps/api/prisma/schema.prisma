@@ -66,6 +66,7 @@ model UserProfile {
   reviewedProblems        Problem[]                @relation("ProblemReviewedBy")
   publishedProblems       Problem[]                @relation("ProblemPublishedBy")
   dailyCompletions        DailyCompletion[]
+  refreshSessions         RefreshSession[]
 
   @@map("user_profiles")
 }
@@ -115,6 +116,7 @@ model Problem {
   problemPatterns          ProblemPattern[]
   planItems                DailyPlanItem[]
   attempts                 Attempt[]
+  refreshQuestions         RefreshQuestion[]
 
   @@index([importBatchId])
   @@index([reviewedByUserProfileId])
@@ -144,6 +146,7 @@ model Pattern {
   transfers       TransferObligation[]
   aliases         PatternAlias[]
   problemPatterns ProblemPattern[]
+  refreshQuestions RefreshQuestion[]
 
   @@map("patterns")
 }
@@ -167,6 +170,61 @@ model ProblemPattern {
   @@id([problemId, patternId])
   @@index([patternId])
   @@map("problem_patterns")
+}
+
+enum RefreshMode {
+  FULL
+  QUICK_AI
+  QUICK_CUSTOM
+}
+
+enum RefreshResult {
+  INDEPENDENT
+  NUDGED
+  REVISIT
+  SKIPPED
+}
+
+enum RefreshFollowUp {
+  CLARIFICATION
+  NUDGE
+}
+
+model RefreshSession {
+  id            String            @id @default(uuid()) @db.Uuid
+  userProfileId String            @map("user_profile_id") @db.Uuid
+  mode          RefreshMode
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt   DateTime?         @map("completed_at") @db.Timestamptz(3)
+  canceledAt    DateTime?         @map("canceled_at") @db.Timestamptz(3)
+  userProfile   UserProfile       @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  questions     RefreshQuestion[]
+
+  @@index([userProfileId, createdAt])
+  @@map("refresh_sessions")
+}
+
+model RefreshQuestion {
+  sessionId       String           @map("session_id") @db.Uuid
+  problemId       String           @map("problem_id") @db.Uuid
+  patternId       String           @map("pattern_id") @db.Uuid
+  position        Int              @db.SmallInt
+  revision        Int              @default(0) @db.SmallInt
+  followUpKind    RefreshFollowUp? @map("follow_up_kind")
+  followUp        String?          @map("follow_up") @db.VarChar(350)
+  result          RefreshResult?
+  feedback        String?          @db.VarChar(800)
+  reviewedAt      DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+  session         RefreshSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  problem         Problem          @relation(fields: [problemId], references: [id], onDelete: Restrict)
+  pattern         Pattern          @relation(fields: [patternId], references: [id], onDelete: Restrict)
+
+  @@id([sessionId, position])
+  @@unique([sessionId, problemId])
+  @@unique([sessionId, patternId])
+  @@index([problemId])
+  @@index([patternId])
+  @@map("refresh_questions")
 }
 
 enum AttemptType {

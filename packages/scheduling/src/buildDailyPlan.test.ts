@@ -69,6 +69,20 @@ describe("daily plan assembly", () => {
     expect(result.map((item) => item.problemId)).toEqual(["fresh2", "fresh1"]);
     expect(result[0]?.kind).toBe("DIAGNOSTIC");
   });
+  it("uses the next unseen diagnostic while leaving ordinary practice eligible", () => {
+    const result = buildDailyPlan({
+      ...input,
+      target: 2,
+      reviews: [],
+      transfers: [],
+      freshProblemIds: ["fresh2", "fresh1"],
+      diagnosticExcludedProblemIds: new Set(["fresh2"]),
+    });
+    expect(result.map(({ problemId, kind }) => [problemId, kind])).toEqual([
+      ["fresh1", "DIAGNOSTIC"],
+      ["fresh2", "FRESH"],
+    ]);
+  });
   it("reserves a diagnostic and fills in approved cross-task order", () => {
     expect(buildDailyPlan(input).map((p) => [p.problemId, p.kind])).toEqual([
       ["fresh1", "DIAGNOSTIC"],

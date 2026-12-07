@@ -107,11 +107,23 @@ export function createPrismaDailyPlanStore(client: PrismaClient): DailyPlanStore
       const transfers = await tx.transferObligation.findMany({
         where: { resolvedAt: null, attemptId: null, sourceAttempt: { userProfileId } },
       });
+      const refreshQuestions = await tx.refreshQuestion.findMany({
+        where: {
+          session: { userProfileId },
+          OR: [
+            { reviewedAt: { not: null } },
+            { result: null, session: { completedAt: null, canceledAt: null } },
+          ],
+        },
+        select: { problemId: true },
+        distinct: ["problemId"],
+      });
       const planInput = {
         target,
         practiceDate,
         allowPremiumProblems: settings.allowPremiumProblems,
         difficultyPreference: settings.difficultyPreference,
+        diagnosticExcludedProblemIds: new Set(refreshQuestions.map(({ problemId }) => problemId)),
         candidates: problems.map((p) => ({
           ...p,
           patternIds: p.problemPatterns.map((tag) => tag.patternId),

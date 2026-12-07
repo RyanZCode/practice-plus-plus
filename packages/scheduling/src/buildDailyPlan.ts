@@ -27,6 +27,7 @@ export function buildDailyPlan(input: {
   reviews: readonly (ReviewCandidate & { problemId: string })[];
   transfers: readonly TransferCandidate[];
   freshProblemIds?: readonly string[];
+  diagnosticExcludedProblemIds?: ReadonlySet<string>;
 }): PlanSelection[] {
   if (!Number.isInteger(input.target) || input.target < 1 || input.target > 20) {
     throw new RangeError("Invalid daily target.");
@@ -56,7 +57,9 @@ export function buildDailyPlan(input: {
       used.add(item.problemId);
     }
   }
-  const diagnostic = fresh[0];
+  const diagnostic = fresh.find(
+    (candidate) => !input.diagnosticExcludedProblemIds?.has(candidate.problemId),
+  );
   if (input.target >= 2 && diagnostic !== undefined) {
     add({
       problemId: diagnostic.problemId,

@@ -9,6 +9,7 @@ import { ProtectedRoute } from "../features/auth/ProtectedRoute";
 import { Coach } from "../features/coach/Coach";
 import { LearningContext } from "../features/learning-context/LearningContext";
 import { Practice } from "../features/practice/Practice";
+import { PatternRefresh } from "../features/practice/PatternRefresh";
 import { ModelDiscoveryProvider } from "../features/settings/ModelDiscovery";
 import {
   PracticeSettings as PracticeSettingsPage,
@@ -28,10 +29,11 @@ interface AppProps {
 }
 
 type ActiveView =
-  "analytics" | "coach" | "history" | "learning" | "practice" | "problems" | "settings";
+  "analytics" | "coach" | "history" | "learning" | "practice" | "problems" | "refresh" | "settings";
 
 const navigationItems: ReadonlyArray<{ readonly label: string; readonly view: ActiveView }> = [
   { label: "Today", view: "practice" },
+  { label: "Pattern Refresh", view: "refresh" },
   { label: "Problems", view: "problems" },
   { label: "Coach", view: "coach" },
   { label: "Progress", view: "analytics" },
@@ -453,6 +455,20 @@ function AccountPage({ apiUrl, onThemeChange, themePreference }: AccountPageProp
             </div>
           ) : null}
 
+          {showNavigation && !isDemo && visitedViews.has("refresh") ? (
+            <div hidden={activeView !== "refresh"}>
+              <PatternRefresh
+                key={session.user.id}
+                apiUrl={apiUrl}
+                token={session.access_token}
+                userId={session.user.id}
+                defaultModel={savedSettings?.defaultAiModel ?? defaultOpenAiModel}
+                defaultReasoningEffort={savedSettings?.reasoningEffort ?? null}
+                onAiSetup={() => openAiSettings("refresh", "Back to Pattern Refresh")}
+              />
+            </div>
+          ) : null}
+
           <div hidden={isLoading || loadFailed || isOnboarding || activeView !== "coach"}>
             <Coach
               isActive={activeView === "coach"}
@@ -597,25 +613,31 @@ function Navigation({
   secondary = false,
   mobile = false,
 }: NavigationProps) {
+  const { isDemo } = useAuth();
+  const items = secondary ? secondaryNavigationItems : navigationItems;
   return (
     <nav
       className={`workspace-navigation${secondary ? " secondary-navigation" : ""}`}
       aria-label={secondary ? "Secondary navigation" : "Primary navigation"}
     >
-      {(secondary ? secondaryNavigationItems : navigationItems).map((item) => (
-        <button
-          className="navigation-button"
-          type="button"
-          aria-current={activeView === item.view ? "page" : undefined}
-          aria-controls={item.view === "settings" ? "practice-settings" : undefined}
-          key={item.view}
-          aria-label={item.label}
-          onClick={() => onNavigate(item.view)}
-        >
-          <NavigationIcon name={item.view} />
-          <span className={mobile ? "navigation-label" : "navigation-tooltip"}>{item.label}</span>
-        </button>
-      ))}
+      {items
+        .filter((item) => !isDemo || item.view !== "refresh")
+        .map((item) => (
+          <button
+            className="navigation-button"
+            type="button"
+            aria-current={activeView === item.view ? "page" : undefined}
+            aria-controls={item.view === "settings" ? "practice-settings" : undefined}
+            key={item.view}
+            aria-label={item.label}
+            onClick={() => onNavigate(item.view)}
+          >
+            <NavigationIcon name={item.view} />
+            <span className={mobile ? "navigation-label" : "navigation-tooltip"}>
+              {mobile && item.view === "refresh" ? "Refresh" : item.label}
+            </span>
+          </button>
+        ))}
     </nav>
   );
 }
