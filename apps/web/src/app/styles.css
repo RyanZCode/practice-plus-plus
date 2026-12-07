@@ -1317,7 +1317,8 @@ button.secondary-button:disabled {
 
   .mobile-navigation .workspace-navigation {
     flex: 1;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 0.25rem;
     margin: 0;
   }
@@ -2874,7 +2875,8 @@ details[open] > summary > .row-chevron {
   margin: 0;
 }
 .coach :is(textarea, select),
-.external-ai :is(textarea, select) {
+.external-ai :is(textarea, select),
+.pattern-refresh-form textarea {
   color: var(--text);
   background: var(--page);
   border-color: var(--border);
@@ -3170,7 +3172,8 @@ details[open] > summary > .row-chevron {
 .coach textarea,
 .coach select,
 .external-ai textarea,
-.external-ai select {
+.external-ai select,
+.pattern-refresh-form textarea {
   width: 100%;
   padding: 0.75rem;
   font: inherit;

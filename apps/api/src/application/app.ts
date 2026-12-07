@@ -24,6 +24,12 @@ import {
   type ProfileStore,
 } from "../features/account/profile.js";
 import { createCoachRouter, type CoachOptions } from "../features/coach/coach.js";
+import {
+  cancelRefresh,
+  createRefreshRouter,
+  loadRefreshHome,
+  type RefreshOptions,
+} from "../features/refresh/refresh.js";
 import { createTutorRouter, type TutorOptions } from "../features/tutor/tutor.js";
 import { createSettingsRouter, type SettingsStore } from "../features/account/settings.js";
 import {
@@ -62,6 +68,7 @@ interface AuthenticationOptions {
   readonly accountDeletion?: AccountDeletionOptions;
   readonly tutor?: TutorOptions;
   readonly coach?: CoachOptions;
+  readonly refresh?: RefreshOptions;
   readonly dailyPlanStore?: DailyPlanStore;
   readonly attemptStore?: AttemptStore;
   readonly catalogStore?: CatalogStore;
@@ -120,6 +127,26 @@ export function createApp(options: AppOptions = {}): Express {
     }
     if (options.authentication.coach !== undefined) {
       app.use("/ai/coach", resolveProfile, createCoachRouter(options.authentication.coach));
+    }
+    if (options.authentication.refresh !== undefined) {
+      app.get(
+        "/refresh",
+        authenticate,
+        resolveProfile,
+        loadRefreshHome(options.authentication.refresh.client),
+      );
+      app.post(
+        "/refresh/:id/cancel",
+        authenticate,
+        resolveProfile,
+        cancelRefresh(options.authentication.refresh.client),
+      );
+      app.use(
+        "/ai/refresh",
+        resolveProfile,
+        express.json({ limit: "24kb" }),
+        createRefreshRouter(options.authentication.refresh),
+      );
     }
     if (options.authentication.assessments !== undefined) {
       app.use(

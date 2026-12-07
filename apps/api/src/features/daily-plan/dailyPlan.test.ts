@@ -58,6 +58,7 @@ function database() {
     attempt: { findMany: vi.fn().mockResolvedValue([]) },
     reviewObligation: { findMany: vi.fn().mockResolvedValue([]) },
     transferObligation: { findMany: vi.fn().mockResolvedValue([]) },
+    refreshQuestion: { findMany: vi.fn().mockResolvedValue([]) },
     dailyCompletion: {
       upsert: vi.fn().mockResolvedValue({}),
       findUnique: vi.fn().mockResolvedValue(null),
@@ -74,6 +75,23 @@ function database() {
 }
 
 describe("daily plan persistence", () => {
+  it("keeps questions used in refresh out of the blind diagnostic", async () => {
+    const { tx, store } = database();
+    tx.refreshQuestion.findMany.mockResolvedValue([{ problemId: problem.id }]);
+    const plan = await store.current(userProfileId, now);
+    expect(plan.items[0]?.kind).toBe("FRESH");
+    expect(tx.refreshQuestion.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          session: { userProfileId },
+          OR: [
+            { reviewedAt: { not: null } },
+            { result: null, session: { completedAt: null, canceledAt: null } },
+          ],
+        },
+      }),
+    );
+  });
   it("persists once, freezes settings and selections, and strips internal patterns", async () => {
     const { tx, store } = database();
     const first = await store.current(userProfileId, now);

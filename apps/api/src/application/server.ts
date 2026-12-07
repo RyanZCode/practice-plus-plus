@@ -35,6 +35,7 @@ const contextAssembler = createPrismaContextAssembler(database);
 const provider = createProviderAdapter();
 const dailyPlanStore = createPrismaDailyPlanStore(database);
 const attemptStore = createPrismaAttemptStore(database);
+const analyticsStore = createPrismaAnalyticsStore(database);
 const app = createApp({
   authentication: {
     ...(process.env.SUPABASE_SECRET_KEY
@@ -54,6 +55,7 @@ const app = createApp({
       store: createPrismaTutorStore(database),
     },
     coach: { assembler: contextAssembler, provider },
+    refresh: { client: database, analytics: analyticsStore, provider },
     summaries: {
       assembler: contextAssembler,
       provider,
@@ -75,7 +77,7 @@ const app = createApp({
     profileStore: createPrismaProfileStore(database),
     settingsStore: createPrismaSettingsStore(database),
     learningContextStore: createPrismaLearningContextStore(database),
-    analyticsStore: createPrismaAnalyticsStore(database),
+    analyticsStore,
     verifier: createSupabaseAccessTokenVerifier(config.supabaseUrl, config.supabasePublishableKey),
   },
   logger,
